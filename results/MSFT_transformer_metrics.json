@@ -1,0 +1,49 @@
+{
+  "ticker": "MSFT",
+  "best_epoch": 1,
+  "best_val_mean_mcc": 0.3024827767297913,
+  "test_mean_mcc": 0.25241439521581827,
+  "test_horizons": {
+    "k=10": {
+      "horizon": 10,
+      "mcc": 0.0740155225518499,
+      "macro_f1": 0.36626019832725465
+    },
+    "k=50": {
+      "horizon": 50,
+      "mcc": 0.2914167493658747,
+      "macro_f1": 0.5299833892533358
+    },
+    "k=100": {
+      "horizon": 100,
+      "mcc": 0.3918109137297302,
+      "macro_f1": 0.6029114455416339
+    }
+  },
+  "baseline_comparison": {
+    "k=10": {
+      "transformer_mcc": 0.0740155225518499,
+      "baseline_mcc": 0.06458025495370674,
+      "mcc_delta": 0.009435267598143157,
+      "transformer_macro_f1": 0.36626019832725465,
+      "baseline_macro_f1": 0.29815126718595636,
+      "macro_f1_delta": 0.06810893114129829
+    },
+    "k=50": {
+      "transformer_mcc": 0.2914167493658747,
+      "baseline_mcc": 0.15888328965410523,
+      "mcc_delta": 0.13253345971176947,
+      "transformer_macro_f1": 0.5299833892533358,
+      "baseline_macro_f1": 0.31213297783922855,
+      "macro_f1_delta": 0.21785041141410721
+    },
+    "k=100": {
+      "transformer_mcc": 0.3918109137297302,
+      "baseline_mcc": 0.27031828273354735,
+      "mcc_delta": 0.12149263099618285,
+      "transformer_macro_f1": 0.6029114455416339,
+      "baseline_macro_f1": 0.41170943501390883,
+      "macro_f1_delta": 0.19120201052772506
+    }
+  }
+}

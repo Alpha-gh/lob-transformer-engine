@@ -1,0 +1,49 @@
+{
+  "ticker": "AAPL",
+  "best_epoch": 1,
+  "best_val_mean_mcc": 0.035040845436608625,
+  "test_mean_mcc": 0.05559526036167717,
+  "test_horizons": {
+    "k=10": {
+      "horizon": 10,
+      "mcc": 0.0,
+      "macro_f1": 0.4999737105000263
+    },
+    "k=50": {
+      "horizon": 50,
+      "mcc": 0.055792805229391534,
+      "macro_f1": 0.3568557559537731
+    },
+    "k=100": {
+      "horizon": 100,
+      "mcc": 0.11099297585563997,
+      "macro_f1": 0.4028955437286461
+    }
+  },
+  "baseline_comparison": {
+    "k=10": {
+      "transformer_mcc": 0.0,
+      "baseline_mcc": 0.004104379106705819,
+      "mcc_delta": -0.004104379106705819,
+      "transformer_macro_f1": 0.4999737105000263,
+      "baseline_macro_f1": 0.2913818362452434,
+      "macro_f1_delta": 0.20859187425478293
+    },
+    "k=50": {
+      "transformer_mcc": 0.055792805229391534,
+      "baseline_mcc": 0.0356035741617487,
+      "mcc_delta": 0.020189231067642838,
+      "transformer_macro_f1": 0.3568557559537731,
+      "baseline_macro_f1": 0.23895233642700522,
+      "macro_f1_delta": 0.11790341952676789
+    },
+    "k=100": {
+      "transformer_mcc": 0.11099297585563997,
+      "baseline_mcc": 0.05999053977514466,
+      "mcc_delta": 0.05100243608049531,
+      "transformer_macro_f1": 0.4028955437286461,
+      "baseline_macro_f1": 0.22734147419889994,
+      "macro_f1_delta": 0.17555406952974617
+    }
+  }
+}
