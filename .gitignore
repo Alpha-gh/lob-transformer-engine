@@ -6,4 +6,6 @@ __pycache__/
 data/raw/*.csv
 data/processed/*.npy
 checkpoints/*.pt
+artifacts/
+*.onnx
 *.engine

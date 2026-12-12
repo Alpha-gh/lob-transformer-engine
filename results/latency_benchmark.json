@@ -1,0 +1,36 @@
+{
+  "ticker": "MSFT",
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "warmup_iters": 500,
+  "bench_iters": 5000,
+  "alpha_decay_threshold_us": 250.0,
+  "runtimes": [
+    {
+      "runtime": "PyTorch Eager (FP32)",
+      "mean_us": 2514.850873041153,
+      "p50_us": 1987.5200390815735,
+      "p95_us": 5015.2400732040405,
+      "p99_us": 7874.973793029796,
+      "throughput_ticks_per_sec": 397.6378920594692,
+      "speedup_vs_eager": 1.0
+    },
+    {
+      "runtime": "PyTorch Autocast (BF16)",
+      "mean_us": 3194.7208181619644,
+      "p50_us": 2814.768075942993,
+      "p95_us": 5243.036985397339,
+      "p99_us": 7359.214372634907,
+      "throughput_ticks_per_sec": 313.01639702443083,
+      "speedup_vs_eager": 0.7871895593330861
+    },
+    {
+      "runtime": "ONNX Runtime (CUDA EP)",
+      "mean_us": 1613.526887154579,
+      "p50_us": 1568.2719945907593,
+      "p95_us": 2164.803183078766,
+      "p99_us": 2477.883915901187,
+      "throughput_ticks_per_sec": 619.7603572404543,
+      "speedup_vs_eager": 1.5586048754824533
+    }
+  ]
+}
