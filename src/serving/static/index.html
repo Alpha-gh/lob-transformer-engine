@@ -90,22 +90,53 @@
       background: var(--muted); margin-right: 6px;
     }
     .status-dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .mode-badge {
+      display: inline-block;
+      margin-left: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      border: 1px solid var(--border);
+      background: #1c2430;
+      color: var(--muted);
+      vertical-align: middle;
+    }
+    .mode-badge.live-market {
+      background: rgba(63, 185, 80, 0.15);
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .mode-badge.historical {
+      background: rgba(88, 166, 255, 0.15);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="title">
-      <h1><span id="statusDot" class="status-dot"></span>LOB Transformer — Live Execution &amp; Telemetry</h1>
-      <p>Spatial-Temporal Continuous-Time Transformer • CUDA Graph FP16 Replay • Purged Out-of-Sample Replay</p>
+      <h1>
+        <span id="statusDot" class="status-dot"></span>LOB Transformer — Live Execution &amp; Telemetry
+        <span id="modeBadge" class="mode-badge">IDLE</span>
+        <span id="ckptBadge" class="mode-badge">--</span>
+      </h1>
+      <p>Spatial-Temporal Continuous-Time Transformer • CUDA Graph FP16 Replay • Domain-Isolated Routing</p>
     </div>
     <div class="controls">
       <label for="tickerSelect" style="font-size:0.82rem;color:var(--muted)">Ticker</label>
       <select id="tickerSelect">
-        <option value="MSFT" selected>MSFT</option>
-        <option value="AAPL">AAPL</option>
+        <option value="MSFT" selected>MSFT (LOBSTER)</option>
+        <option value="AAPL">AAPL (LOBSTER)</option>
+        <option value="LIVE_BTC">LIVE: BTC-USDT (Real-Time)</option>
       </select>
       <label for="speedSlider" style="font-size:0.82rem;color:var(--muted)">Speed: <span id="speedVal">15</span> t/s</label>
       <input id="speedSlider" type="range" min="1" max="50" value="15" />
+      <label style="font-size:0.82rem;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer;">
+        <input id="uncappedCheck" type="checkbox" /> Uncapped (Max GPU)
+      </label>
       <button id="toggleBtn" class="primary">Start Stream</button>
     </div>
   </header>
@@ -120,6 +151,11 @@
       <div class="kpi-label">Live Inference Latency</div>
       <div id="kpiLatency" class="kpi-value" style="color:var(--blue)">-- µs</div>
       <div id="kpiSpread" class="kpi-sub">Spread: -- bps</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Engine Throughput</div>
+      <div id="kpiThroughput" class="kpi-value" style="color:var(--purple)">-- t/s</div>
+      <div id="kpiCkpt" class="kpi-sub">Weights: --</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Simulated Net PnL</div>
@@ -154,6 +190,7 @@
     const tickerSelect = document.getElementById("tickerSelect");
     const speedSlider = document.getElementById("speedSlider");
     const speedVal = document.getElementById("speedVal");
+    const uncappedCheck = document.getElementById("uncappedCheck");
     const statusDot = document.getElementById("statusDot");
 
     let ws = null;
@@ -162,6 +199,10 @@
 
     speedSlider.addEventListener("input", () => {
       speedVal.textContent = speedSlider.value;
+    });
+    uncappedCheck.addEventListener("change", () => {
+      speedSlider.disabled = uncappedCheck.checked;
+      speedVal.textContent = uncappedCheck.checked ? "MAX" : speedSlider.value;
     });
 
     function drawPriceChart() {
@@ -245,6 +286,15 @@
       if (pUp === maxProb) { label = "UP (BULLISH)"; color = "var(--green)"; }
       else if (pDown === maxProb) { label = "DOWN (BEARISH)"; color = "var(--red)"; }
 
+      const modeBadge = document.getElementById("modeBadge");
+      if (d.mode === "LIVE MARKET") {
+        modeBadge.textContent = "LIVE MARKET";
+        modeBadge.className = "mode-badge live-market";
+      } else {
+        modeBadge.textContent = "HISTORICAL REPLAY";
+        modeBadge.className = "mode-badge historical";
+      }
+
       const kpiSig = document.getElementById("kpiSignal");
       kpiSig.textContent = `${label} (${(maxProb * 100).toFixed(1)}%)`;
       kpiSig.style.color = color;
@@ -253,6 +303,14 @@
         `Down ${(pDown * 100).toFixed(1)}% | Flat ${(pFlat * 100).toFixed(1)}% | Up ${(pUp * 100).toFixed(1)}%`;
       document.getElementById("kpiLatency").textContent = `${d.latency_us.toFixed(1)} µs`;
       document.getElementById("kpiSpread").textContent = `Spread: ${d.spread_bps.toFixed(2)} bps`;
+
+      if (d.engine_throughput_tps !== undefined) {
+        document.getElementById("kpiThroughput").textContent = `${Math.round(d.engine_throughput_tps).toLocaleString()} t/s`;
+      }
+      if (d.model_checkpoint) {
+        document.getElementById("kpiCkpt").textContent = `Weights: ${d.model_checkpoint}`;
+        document.getElementById("ckptBadge").textContent = d.model_checkpoint;
+      }
 
       const pnlEl = document.getElementById("kpiPnl");
       pnlEl.textContent = `$${d.cumulative_pnl.toFixed(2)}`;
@@ -266,6 +324,9 @@
     function stopStream() {
       if (ws) { ws.close(); ws = null; }
       statusDot.classList.remove("live");
+      const modeBadge = document.getElementById("modeBadge");
+      modeBadge.textContent = "IDLE";
+      modeBadge.className = "mode-badge";
       toggleBtn.textContent = "Start Stream";
       toggleBtn.className = "primary";
     }
@@ -273,7 +334,8 @@
     function startStream() {
       history = [];
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
-      const url = `${proto}//${location.host}/ws/stream?ticker=${tickerSelect.value}&speed=${speedSlider.value}`;
+      const uncapped = uncappedCheck.checked ? "true" : "false";
+      const url = `${proto}//${location.host}/ws/stream?ticker=${tickerSelect.value}&speed=${speedSlider.value}&uncapped=${uncapped}`;
       ws = new WebSocket(url);
       ws.onopen = () => {
         statusDot.classList.add("live");

@@ -281,7 +281,7 @@ def train_model(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Train Spatial-Temporal LOB Transformer")
-    parser.add_argument("--ticker", type=str, default="AAPL", choices=["AAPL", "MSFT"])
+    parser.add_argument("--ticker", type=str, default="AAPL", choices=["AAPL", "MSFT", "BTCUSDT"])
     parser.add_argument("--epochs", type=int, default=15)
     parser.add_argument("--batch_size", type=int, default=256)
     parser.add_argument("--lr", type=float, default=3e-4)

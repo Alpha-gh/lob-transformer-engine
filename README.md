@@ -29,9 +29,13 @@ LOBSTER Raw CSVs (10-Level Order Book + Messages)
         │        Passive limit & taker modes, min_hold_ticks=80, searchsorted latency
         │
         └──▶ [5] Sub-Millisecond Serving & Telemetry (src/serving/)
+                 • Domain-Isolated Checkpoint Routing:
+                     - LIVE: BTC-USDT ─▶ checkpoints/BTCUSDT_best.pt
+                     - AAPL (LOBSTER) ─▶ checkpoints/AAPL_best.pt
+                     - MSFT (LOBSTER) ─▶ checkpoints/MSFT_best.pt
                  • CUDA Graph (FP16) Engine: 228.4 µs P50 (4,027 ticks/sec)
+                 • Decoupled Uncapped Hot Path + ~30 Hz UI WebSocket Broadcast
                  • ONNX Runtime (CUDA EP, opset 17, dynamic batch)
-                 • FastAPI WebSocket Replay + Live HTML5 Canvas Terminal
 ```
 
 ---
@@ -41,6 +45,7 @@ LOBSTER Raw CSVs (10-Level Order Book + Messages)
 - **Source**: LOBSTER Level-2 Limit Order Book sample files (`AAPL` and `MSFT`, 10 levels, 2012-06-21).
   - `AAPL`: `384,329` clean events (`Train: 268,610 | Val: 57,059 | Test: 57,060`)
   - `MSFT`: `611,562` clean events (`Train: 427,673 | Val: 91,144 | Test: 91,145`)
+  - `BTCUSDT`: `14,259` clean 10-level L2 ticks (`Train: 9,561 | Val: 1,549 | Test: 1,549`, `alpha_threshold=0.00008`)
 - **Zero Look-Ahead Feature Normalization**: Trailing rolling Z-score over `[t - 500, t - 1]` so tick `t` never leaks into its own mean/variance.
 - **Purged Chronological Splits**: `500`-tick purge gaps between Train→Val and Val→Test prevent overlapping `k=100` forward labels from leaking across split boundaries.
 
@@ -58,6 +63,9 @@ LOBSTER Raw CSVs (10-Level Order Book + Messages)
 | **MSFT** | `k=10` | `0.0646` | `0.0740` | `+0.0094` | `0.2982` | `0.3663` | `+0.0681` |
 | **MSFT** | `k=50` | `0.1589` | `0.2914` | `+0.1325` | `0.3121` | `0.5300` | `+0.2179` |
 | **MSFT** | `k=100` | `0.2703` | `0.3918` | `+0.1215` | `0.4117` | `0.6029` | `+0.1912` |
+| **BTCUSDT** | `k=10` | `0.2669` | `0.2609` | `-0.0060` | `0.4318` | `0.4059` | `-0.0259` |
+| **BTCUSDT** | `k=50` | `0.2236` | `0.3490` | `+0.1254` | `0.3834` | `0.4056` | `+0.0222` |
+| **BTCUSDT** | `k=100` | `0.3112` | `0.3682` | `+0.0570` | `0.4188` | `0.4088` | `-0.0100` |
 
 ### 2. Execution Latency Sensitivity (Alpha Decay, `k=100`, `passive_limit`, `min_hold_ticks=80`)
 
@@ -94,13 +102,15 @@ Run all commands from `lob-transformer-engine/` using the `env1` Python environm
 # 1. Run all unit & API tests
 ..\env1\Scripts\python.exe -m pytest -v
 
-# 2. Ingest raw LOBSTER CSVs into data/processed/
+# 2. Ingest raw LOBSTER CSVs & BTCUSDT L2 data into data/processed/
 ..\env1\Scripts\python.exe -m src.data.lobster_loader
+..\env1\Scripts\python.exe -m src.data.crypto_loader --target_ticks 12000
 
 # 3. Train Linear Baseline & LOB Transformer
 ..\env1\Scripts\python.exe -m src.models.baseline
 ..\env1\Scripts\python.exe -m src.models.train --ticker AAPL --epochs 12 --batch_size 256
 ..\env1\Scripts\python.exe -m src.models.train --ticker MSFT --epochs 12 --batch_size 256
+..\env1\Scripts\python.exe -m src.models.train --ticker BTCUSDT --epochs 12 --batch_size 256
 
 # 4. Run Event-Driven Backtest & Alpha Decay Sweep
 ..\env1\Scripts\python.exe -m src.backtest.latency_sweep

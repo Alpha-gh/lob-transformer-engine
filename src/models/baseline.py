@@ -65,7 +65,7 @@ def run_ofi_baseline(ticker: str) -> Dict[str, Any]:
 
 def main() -> None:
     results: Dict[str, Any] = {}
-    for ticker in ("AAPL", "MSFT"):
+    for ticker in ("AAPL", "MSFT", "BTCUSDT"):
         results[ticker] = run_ofi_baseline(ticker)
 
     out_path = Path("results/baseline_metrics.json")

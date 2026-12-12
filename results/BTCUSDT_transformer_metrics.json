@@ -1,0 +1,49 @@
+{
+  "ticker": "BTCUSDT",
+  "best_epoch": 1,
+  "best_val_mean_mcc": 0.23518586014716492,
+  "test_mean_mcc": 0.32602632556092737,
+  "test_horizons": {
+    "k=10": {
+      "horizon": 10,
+      "mcc": 0.2608663810556881,
+      "macro_f1": 0.40590779072262845
+    },
+    "k=50": {
+      "horizon": 50,
+      "mcc": 0.34901602348970684,
+      "macro_f1": 0.40559755647482093
+    },
+    "k=100": {
+      "horizon": 100,
+      "mcc": 0.3681965721373871,
+      "macro_f1": 0.4088473267268105
+    }
+  },
+  "baseline_comparison": {
+    "k=10": {
+      "transformer_mcc": 0.2608663810556881,
+      "baseline_mcc": 0.26694157538555807,
+      "mcc_delta": -0.006075194329869971,
+      "transformer_macro_f1": 0.40590779072262845,
+      "baseline_macro_f1": 0.43180736001949654,
+      "macro_f1_delta": -0.025899569296868097
+    },
+    "k=50": {
+      "transformer_mcc": 0.34901602348970684,
+      "baseline_mcc": 0.22359281136745146,
+      "mcc_delta": 0.12542321212225538,
+      "transformer_macro_f1": 0.40559755647482093,
+      "baseline_macro_f1": 0.3833768482528421,
+      "macro_f1_delta": 0.022220708221978858
+    },
+    "k=100": {
+      "transformer_mcc": 0.3681965721373871,
+      "baseline_mcc": 0.31117364637709855,
+      "mcc_delta": 0.057022925760288556,
+      "transformer_macro_f1": 0.4088473267268105,
+      "baseline_macro_f1": 0.41880317780102705,
+      "macro_f1_delta": -0.009955851074216537
+    }
+  }
+}
