@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LOB Transformer — Live HFT Telemetry</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #131922;
+      --border: #253040;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #3fb950;
+      --red: #f85149;
+      --blue: #58a6ff;
+      --purple: #d2a8ff;
+      --amber: #d29922;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .title h1 { font-size: 1.25rem; letter-spacing: 0.4px; }
+    .title p { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    select, button {
+      background: #1c2430;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    button.primary { background: #1f6feb; border-color: #388bfd; font-weight: 600; }
+    button.danger { background: #da3633; border-color: #f85149; font-weight: 600; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .kpi-value { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .charts {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) { .charts { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .card h2 { font-size: 0.92rem; margin-bottom: 10px; color: var(--text); }
+    canvas { width: 100%; height: 300px; display: block; background: #0d1218; border-radius: 6px; }
+    .status-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted); margin-right: 6px;
+    }
+    .status-dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <h1><span id="statusDot" class="status-dot"></span>LOB Transformer — Live Execution &amp; Telemetry</h1>
+      <p>Spatial-Temporal Continuous-Time Transformer • CUDA Graph FP16 Replay • Purged Out-of-Sample Replay</p>
+    </div>
+    <div class="controls">
+      <label for="tickerSelect" style="font-size:0.82rem;color:var(--muted)">Ticker</label>
+      <select id="tickerSelect">
+        <option value="MSFT" selected>MSFT</option>
+        <option value="AAPL">AAPL</option>
+      </select>
+      <label for="speedSlider" style="font-size:0.82rem;color:var(--muted)">Speed: <span id="speedVal">15</span> t/s</label>
+      <input id="speedSlider" type="range" min="1" max="50" value="15" />
+      <button id="toggleBtn" class="primary">Start Stream</button>
+    </div>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Model Signal &amp; Confidence</div>
+      <div id="kpiSignal" class="kpi-value">--</div>
+      <div id="kpiProbs" class="kpi-sub">Down -- | Flat -- | Up --</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Live Inference Latency</div>
+      <div id="kpiLatency" class="kpi-value" style="color:var(--blue)">-- µs</div>
+      <div id="kpiSpread" class="kpi-sub">Spread: -- bps</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Simulated Net PnL</div>
+      <div id="kpiPnl" class="kpi-value">$0.00</div>
+      <div id="kpiMid" class="kpi-sub">Mid: --</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Position Inventory</div>
+      <div id="kpiInv" class="kpi-value">0</div>
+      <div id="kpiTick" class="kpi-sub">Tick: --</div>
+    </div>
+  </section>
+
+  <section class="charts">
+    <div class="card">
+      <h2>Live Mid-Price &amp; Trade Signals (Last 150 Ticks)</h2>
+      <canvas id="priceCanvas" width="760" height="300"></canvas>
+    </div>
+    <div class="card">
+      <h2>100-Tick Causal Attention Weights (Last Layer Mean)</h2>
+      <canvas id="attnCanvas" width="520" height="300"></canvas>
+    </div>
+  </section>
+
+  <script>
+    const priceCanvas = document.getElementById("priceCanvas");
+    const priceCtx = priceCanvas.getContext("2d");
+    const attnCanvas = document.getElementById("attnCanvas");
+    const attnCtx = attnCanvas.getContext("2d");
+
+    const toggleBtn = document.getElementById("toggleBtn");
+    const tickerSelect = document.getElementById("tickerSelect");
+    const speedSlider = document.getElementById("speedSlider");
+    const speedVal = document.getElementById("speedVal");
+    const statusDot = document.getElementById("statusDot");
+
+    let ws = null;
+    let history = [];
+    const MAX_HIST = 150;
+
+    speedSlider.addEventListener("input", () => {
+      speedVal.textContent = speedSlider.value;
+    });
+
+    function drawPriceChart() {
+      const w = priceCanvas.width, h = priceCanvas.height;
+      priceCtx.clearRect(0, 0, w, h);
+      if (history.length < 2) return;
+
+      const prices = history.map(d => d.mid_price);
+      let minP = Math.min(...prices), maxP = Math.max(...prices);
+      const pad = Math.max((maxP - minP) * 0.15, 0.005);
+      minP -= pad; maxP += pad;
+
+      const xStep = (w - 40) / (MAX_HIST - 1);
+      const toY = p => h - 20 - ((p - minP) / (maxP - minP)) * (h - 40);
+
+      // Grid
+      priceCtx.strokeStyle = "#1f2937";
+      priceCtx.lineWidth = 1;
+      for (let g = 0; g < 4; g++) {
+        const y = 20 + g * ((h - 40) / 3);
+        priceCtx.beginPath(); priceCtx.moveTo(20, y); priceCtx.lineTo(w - 20, y); priceCtx.stroke();
+      }
+
+      // Price line
+      priceCtx.strokeStyle = "#58a6ff";
+      priceCtx.lineWidth = 2;
+      priceCtx.beginPath();
+      history.forEach((d, idx) => {
+        const x = 20 + idx * xStep;
+        const y = toY(d.mid_price);
+        if (idx === 0) priceCtx.moveTo(x, y);
+        else priceCtx.lineTo(x, y);
+      });
+      priceCtx.stroke();
+
+      // Trade markers
+      history.forEach((d, idx) => {
+        if (d.signal === "BUY" || d.signal === "SELL") {
+          const x = 20 + idx * xStep;
+          const y = toY(d.mid_price);
+          priceCtx.fillStyle = d.signal === "BUY" ? "#3fb950" : "#f85149";
+          priceCtx.beginPath();
+          priceCtx.arc(x, y, 4.5, 0, Math.PI * 2);
+          priceCtx.fill();
+        }
+      });
+
+      priceCtx.fillStyle = "#8b949e";
+      priceCtx.font = "11px monospace";
+      priceCtx.fillText(`$${maxP.toFixed(3)}`, 24, 16);
+      priceCtx.fillText(`$${minP.toFixed(3)}`, 24, h - 6);
+    }
+
+    function drawAttentionChart(weights) {
+      const w = attnCanvas.width, h = attnCanvas.height;
+      attnCtx.clearRect(0, 0, w, h);
+      if (!weights || weights.length === 0) return;
+
+      const maxW = Math.max(...weights, 1e-6);
+      const barW = (w - 30) / weights.length;
+
+      weights.forEach((val, idx) => {
+        const norm = val / maxW;
+        const barH = norm * (h - 40);
+        const x = 15 + idx * barW;
+        const y = h - 22 - barH;
+        attnCtx.fillStyle = `rgba(210, 168, 255, ${0.25 + 0.75 * norm})`;
+        attnCtx.fillRect(x, y, Math.max(barW - 0.5, 1), barH);
+      });
+
+      attnCtx.fillStyle = "#8b949e";
+      attnCtx.font = "11px monospace";
+      attnCtx.fillText("t - 99", 15, h - 6);
+      attnCtx.fillText("t (current)", w - 85, h - 6);
+    }
+
+    function updateKPIs(d) {
+      const [pDown, pFlat, pUp] = d.probs;
+      const maxProb = Math.max(pDown, pFlat, pUp);
+      let label = "STATIONARY", color = "var(--muted)";
+      if (pUp === maxProb) { label = "UP (BULLISH)"; color = "var(--green)"; }
+      else if (pDown === maxProb) { label = "DOWN (BEARISH)"; color = "var(--red)"; }
+
+      const kpiSig = document.getElementById("kpiSignal");
+      kpiSig.textContent = `${label} (${(maxProb * 100).toFixed(1)}%)`;
+      kpiSig.style.color = color;
+
+      document.getElementById("kpiProbs").textContent =
+        `Down ${(pDown * 100).toFixed(1)}% | Flat ${(pFlat * 100).toFixed(1)}% | Up ${(pUp * 100).toFixed(1)}%`;
+      document.getElementById("kpiLatency").textContent = `${d.latency_us.toFixed(1)} µs`;
+      document.getElementById("kpiSpread").textContent = `Spread: ${d.spread_bps.toFixed(2)} bps`;
+
+      const pnlEl = document.getElementById("kpiPnl");
+      pnlEl.textContent = `$${d.cumulative_pnl.toFixed(2)}`;
+      pnlEl.style.color = d.cumulative_pnl >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("kpiMid").textContent = `Mid: $${d.mid_price.toFixed(4)}`;
+
+      document.getElementById("kpiInv").textContent = `${d.inventory} sh`;
+      document.getElementById("kpiTick").textContent = `Tick #${d.tick_index}`;
+    }
+
+    function stopStream() {
+      if (ws) { ws.close(); ws = null; }
+      statusDot.classList.remove("live");
+      toggleBtn.textContent = "Start Stream";
+      toggleBtn.className = "primary";
+    }
+
+    function startStream() {
+      history = [];
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const url = `${proto}//${location.host}/ws/stream?ticker=${tickerSelect.value}&speed=${speedSlider.value}`;
+      ws = new WebSocket(url);
+      ws.onopen = () => {
+        statusDot.classList.add("live");
+        toggleBtn.textContent = "Pause Stream";
+        toggleBtn.className = "danger";
+      };
+      ws.onmessage = (evt) => {
+        const d = JSON.parse(evt.data);
+        if (d.error) { alert(d.error); stopStream(); return; }
+        history.push(d);
+        if (history.length > MAX_HIST) history.shift();
+        updateKPIs(d);
+        drawPriceChart();
+        drawAttentionChart(d.attention_weights);
+      };
+      ws.onclose = () => stopStream();
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      if (ws) stopStream();
+      else startStream();
+    });
+  </script>
+</body>
+</html>

@@ -10,6 +10,7 @@ import onnxruntime as ort
 import torch
 
 from src.models.lob_transformer import LOBTransformer
+from src.serving.cuda_graph_engine import CUDAGraphLOBEngine
 from src.serving.export_trt import LOBTransformerExportWrapper
 
 WARMUP_ITERS = 500
@@ -118,7 +119,13 @@ def benchmark_runtimes(ticker: str = "MSFT") -> Dict[str, Any]:
         stats_ort = measure_cuda_latency(lambda: session.run_with_iobinding(io_binding))
         results.append({"runtime": "ONNX Runtime (CUDA EP)", **stats_ort})
 
-    # 4. TensorRT (FP16) if engine exists
+    # 4. CUDA Graph (FP16)
+    cg_engine = CUDAGraphLOBEngine(ckpt_path, use_fp16=True)
+    if cg_engine.graph is not None:
+        stats_cg = measure_cuda_latency(lambda: cg_engine.graph.replay())
+        results.append({"runtime": "CUDA Graph (FP16)", **stats_cg})
+
+    # 5. TensorRT (FP16) if engine exists
     if engine_path.exists():
         try:
             import tensorrt as trt
