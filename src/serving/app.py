@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from src.data.splits import purged_chronological_split
 from src.serving.cuda_graph_engine import CUDAGraphLOBEngine
 from src.serving.live_feed import LiveL2FeedAdapter
+from src.serving.paper_trader import LivePaperTrader, PaperRiskConfig
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
@@ -136,14 +137,7 @@ async def stream_telemetry(
     seq_len = engine.seq_len
     ckpt_name = engine.ckpt_path.name
 
-    inventory = 0
-    cash = 0.0
-    lot_size = 10
-    max_inventory = 100
-    entry_th = 0.50
-    exit_th = 0.30
-    min_hold = 80
-    last_entry_t = -min_hold
+    trader = LivePaperTrader(PaperRiskConfig(min_hold_ticks=80))
     horizon_idx = 2  # k=100 ticks
 
     is_uncapped = uncapped or (speed == 0)
@@ -179,40 +173,14 @@ async def stream_telemetry(
             spread_bps = ((ask_p_1 - bid_p_1) / mid_price) * 1e4 if mid_price > 0 else 0.0
 
             p_down, p_flat, p_up = float(probs[0]), float(probs[1]), float(probs[2])
-            signal = "HOLD"
-            can_close = (t - last_entry_t) >= min_hold
-
-            if inventory == 0:
-                if p_up > entry_th and p_up > p_down:
-                    inventory += lot_size
-                    cash -= bid_p_1 * lot_size
-                    last_entry_t = t
-                    signal = "BUY"
-                elif p_down > entry_th and p_down > p_up:
-                    inventory -= lot_size
-                    cash += ask_p_1 * lot_size
-                    last_entry_t = t
-                    signal = "SELL"
-            elif inventory > 0:
-                if can_close and (p_down > entry_th or p_up < exit_th):
-                    inventory -= lot_size
-                    cash += ask_p_1 * lot_size
-                    signal = "SELL"
-                elif p_up > entry_th and inventory + lot_size <= max_inventory:
-                    inventory += lot_size
-                    cash -= bid_p_1 * lot_size
-                    signal = "BUY"
-            else:
-                if can_close and (p_up > entry_th or p_down < exit_th):
-                    inventory += lot_size
-                    cash -= bid_p_1 * lot_size
-                    signal = "BUY"
-                elif p_down > entry_th and inventory - lot_size >= -max_inventory:
-                    inventory -= lot_size
-                    cash += ask_p_1 * lot_size
-                    signal = "SELL"
-
-            cumulative_pnl = cash + inventory * mid_price
+            trade_state = trader.step(
+                tick_idx=t,
+                bid_p_1=bid_p_1,
+                ask_p_1=ask_p_1,
+                p_down=p_down,
+                p_flat=p_flat,
+                p_up=p_up,
+            )
 
             now = time.perf_counter()
             should_broadcast = (not is_uncapped) or ((now - last_broadcast_t) >= ui_broadcast_interval)
@@ -235,9 +203,11 @@ async def stream_telemetry(
                         "probs": [p_down, p_flat, p_up],
                         "latency_us": latency_us,
                         "attention_weights": [float(w) for w in attn_100],
-                        "inventory": int(inventory),
-                        "cumulative_pnl": float(cumulative_pnl),
-                        "signal": signal,
+                        "inventory": trade_state["inventory"],
+                        "notional_usd": trade_state["notional_usd"],
+                        "cumulative_pnl": trade_state["cumulative_pnl"],
+                        "signal": trade_state["signal"],
+                        "circuit_breaker_active": trade_state["circuit_breaker_active"],
                     }
                 )
 

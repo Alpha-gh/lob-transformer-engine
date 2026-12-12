@@ -17,6 +17,11 @@ class ExecutionConfig:
     execution_mode: str = "queue_aware_limit"  # "queue_aware_limit", "passive_limit", or "taker"
     limit_ttl_ticks: int = 100
     stop_loss_bps: float = 0.0
+    min_edge_margin: float = 0.0
+    target_notional_usd: float = 0.0
+    max_notional_usd: float = 0.0
+    allocated_capital_usd: float = 3000.0
+    max_session_loss_pct: float = 0.0
 
 
 class LOBExecutionSimulator:
@@ -145,6 +150,21 @@ class LOBExecutionSimulator:
 
         for i in range(n):
             mid_i = 0.5 * (float(bid_p_1[i]) + float(ask_p_1[i]))
+            cur_equity = cash + inventory * mid_i
+            if (
+                self.cfg.max_session_loss_pct > 0.0
+                and cur_equity <= -abs(self.cfg.max_session_loss_pct) * self.cfg.allocated_capital_usd
+            ):
+                if inventory != 0:
+                    rem_qty = abs(inventory)
+                    flat_p = float(bid_p_1[i] if inventory > 0 else ask_p_1[i])
+                    fee = taker_fee_rate * flat_p * rem_qty
+                    cash += (rem_qty * flat_p - fee) if inventory > 0 else -(rem_qty * flat_p + fee)
+                    total_fees += fee
+                    num_trades += 1
+                    inventory = 0
+                equity_curve[i:] = cash
+                break
 
             # 1a. Execute pending taker order scheduled for tick i
             if pending_taker is not None and pending_taker[0] == i:
@@ -199,8 +219,12 @@ class LOBExecutionSimulator:
             # 2. Evaluate new signal only if no order is currently in-flight
             if pending_taker is None and pending_limit is None and i < n - 1:
                 p_down = float(probs[i, 0])
+                p_flat = float(probs[i, 1])
                 p_up = float(probs[i, 2])
                 side = 0
+                edge_ok = (abs(p_up - p_down) >= self.cfg.min_edge_margin) and (
+                    self.cfg.min_edge_margin == 0.0 or max(p_up, p_down) > p_flat
+                )
 
                 hold_elapsed = (i - entry_tick) if entry_tick is not None else 0
                 can_close = hold_elapsed >= self.cfg.min_hold_ticks
@@ -214,9 +238,9 @@ class LOBExecutionSimulator:
                         can_close = True
 
                 if inventory == 0:
-                    if p_up > self.cfg.entry_threshold and p_up > p_down:
+                    if edge_ok and p_up > self.cfg.entry_threshold and p_up > p_down:
                         side = 1
-                    elif p_down > self.cfg.entry_threshold and p_down > p_up:
+                    elif edge_ok and p_down > self.cfg.entry_threshold and p_down > p_up:
                         side = -1
                 elif inventory > 0:
                     if can_close and (p_down > self.cfg.entry_threshold or p_up < self.cfg.exit_threshold):

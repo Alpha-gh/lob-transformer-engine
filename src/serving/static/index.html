@@ -113,6 +113,11 @@
       border-color: var(--blue);
       color: var(--blue);
     }
+    .mode-badge.circuit-breaker {
+      background: rgba(248, 81, 73, 0.22);
+      border-color: var(--red);
+      color: var(--red);
+    }
   </style>
 </head>
 <body>
@@ -122,6 +127,7 @@
         <span id="statusDot" class="status-dot"></span>LOB Transformer — Live Execution &amp; Telemetry
         <span id="modeBadge" class="mode-badge">IDLE</span>
         <span id="ckptBadge" class="mode-badge">--</span>
+        <span id="cbBadge" class="mode-badge" style="display:none;">CIRCUIT BREAKER ACTIVE</span>
       </h1>
       <p>Spatial-Temporal Continuous-Time Transformer • CUDA Graph FP16 Replay • Domain-Isolated Routing</p>
     </div>
@@ -165,7 +171,7 @@
     <div class="kpi">
       <div class="kpi-label">Position Inventory</div>
       <div id="kpiInv" class="kpi-value">0</div>
-      <div id="kpiTick" class="kpi-sub">Tick: --</div>
+      <div id="kpiNotional" class="kpi-sub">Notional: $0.00 | Tick: --</div>
     </div>
   </section>
 
@@ -317,8 +323,17 @@
       pnlEl.style.color = d.cumulative_pnl >= 0 ? "var(--green)" : "var(--red)";
       document.getElementById("kpiMid").textContent = `Mid: $${d.mid_price.toFixed(4)}`;
 
-      document.getElementById("kpiInv").textContent = `${d.inventory} sh`;
-      document.getElementById("kpiTick").textContent = `Tick #${d.tick_index}`;
+      document.getElementById("kpiInv").textContent = `${d.inventory}`;
+      const notionalStr = d.notional_usd !== undefined ? `$${Number(d.notional_usd).toFixed(2)}` : "$0.00";
+      document.getElementById("kpiNotional").textContent = `Notional: ${notionalStr} | Tick #${d.tick_index}`;
+
+      const cbBadge = document.getElementById("cbBadge");
+      if (d.circuit_breaker_active) {
+        cbBadge.style.display = "inline-block";
+        cbBadge.className = "mode-badge circuit-breaker";
+      } else {
+        cbBadge.style.display = "none";
+      }
     }
 
     function stopStream() {
@@ -327,6 +342,7 @@
       const modeBadge = document.getElementById("modeBadge");
       modeBadge.textContent = "IDLE";
       modeBadge.className = "mode-badge";
+      document.getElementById("cbBadge").style.display = "none";
       toggleBtn.textContent = "Start Stream";
       toggleBtn.className = "primary";
     }

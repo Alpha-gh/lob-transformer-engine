@@ -9,6 +9,7 @@ import websockets
 
 from src.data.features import LOBFeatureConfig, LOBFeatureExtractor
 from src.serving.cuda_graph_engine import CUDAGraphLOBEngine
+from src.serving.paper_trader import LivePaperTrader, PaperRiskConfig
 
 EXCHANGE_ENDPOINTS = [
     {
@@ -89,16 +90,9 @@ class LiveL2FeedAdapter:
         self.extractor = LOBFeatureExtractor(LOBFeatureConfig(num_levels=levels))
         self.buffer: Deque[Dict[str, float]] = deque(maxlen=buffer_size)
 
-        # Paper-trading state
+        # Paper-trading risk & execution state
         self.tick_count = 0
-        self.inventory = 0
-        self.cash = 0.0
-        self.lot_size = 1  # 1 BTC-equivalent unit for clear USD PnL scaling
-        self.max_inventory = 10
-        self.entry_th = 0.50
-        self.exit_th = 0.30
-        self.min_hold = 20
-        self.last_entry_t = -self.min_hold
+        self.trader = LivePaperTrader(PaperRiskConfig(min_hold_ticks=20))
 
     def process_snapshot(
         self,
@@ -141,40 +135,14 @@ class LiveL2FeedAdapter:
         spread_bps = ((ask_p_1 - bid_p_1) / mid_price) * 1e4 if mid_price > 0 else 0.0
 
         p_down, p_flat, p_up = float(probs[0]), float(probs[1]), float(probs[2])
-        signal = "HOLD"
-        can_close = (self.tick_count - self.last_entry_t) >= self.min_hold
-
-        if self.inventory == 0:
-            if p_up > self.entry_th and p_up > p_down:
-                self.inventory += self.lot_size
-                self.cash -= ask_p_1 * self.lot_size
-                self.last_entry_t = self.tick_count
-                signal = "BUY"
-            elif p_down > self.entry_th and p_down > p_up:
-                self.inventory -= self.lot_size
-                self.cash += bid_p_1 * self.lot_size
-                self.last_entry_t = self.tick_count
-                signal = "SELL"
-        elif self.inventory > 0:
-            if can_close and (p_down > self.entry_th or p_up < self.exit_th):
-                self.inventory -= self.lot_size
-                self.cash += bid_p_1 * self.lot_size
-                signal = "SELL"
-            elif p_up > self.entry_th and self.inventory + self.lot_size <= self.max_inventory:
-                self.inventory += self.lot_size
-                self.cash -= ask_p_1 * self.lot_size
-                signal = "BUY"
-        else:
-            if can_close and (p_up > self.entry_th or p_down < self.exit_th):
-                self.inventory += self.lot_size
-                self.cash -= ask_p_1 * self.lot_size
-                signal = "BUY"
-            elif p_down > self.entry_th and self.inventory - self.lot_size >= -self.max_inventory:
-                self.inventory -= self.lot_size
-                self.cash += bid_p_1 * self.lot_size
-                signal = "SELL"
-
-        cumulative_pnl = self.cash + self.inventory * mid_price
+        trade_state = self.trader.step(
+            tick_idx=self.tick_count,
+            bid_p_1=bid_p_1,
+            ask_p_1=ask_p_1,
+            p_down=p_down,
+            p_flat=p_flat,
+            p_up=p_up,
+        )
 
         return {
             "ticker": "LIVE_BTC",
@@ -190,9 +158,11 @@ class LiveL2FeedAdapter:
             "probs": [p_down, p_flat, p_up],
             "latency_us": float(latency_us),
             "attention_weights": [float(w) for w in attn_100],
-            "inventory": int(self.inventory),
-            "cumulative_pnl": float(cumulative_pnl),
-            "signal": signal,
+            "inventory": trade_state["inventory"],
+            "notional_usd": trade_state["notional_usd"],
+            "cumulative_pnl": trade_state["cumulative_pnl"],
+            "signal": trade_state["signal"],
+            "circuit_breaker_active": trade_state["circuit_breaker_active"],
         }
 
     async def stream(self, max_ticks: Optional[int] = None) -> AsyncIterator[Dict[str, Any]]:
