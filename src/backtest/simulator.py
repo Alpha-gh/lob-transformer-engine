@@ -14,22 +14,24 @@ class ExecutionConfig:
     maker_fee_bps: float = 0.0
     latency_ms: float = 0.0
     min_hold_ticks: int = 80
-    execution_mode: str = "passive_limit"  # "passive_limit" or "taker"
+    execution_mode: str = "queue_aware_limit"  # "queue_aware_limit", "passive_limit", or "taker"
     limit_ttl_ticks: int = 100
     stop_loss_bps: float = 0.0
 
 
 class LOBExecutionSimulator:
     """
-    Event-driven Limit Order Book execution simulator supporting both
-    taker spread-crossing and passive limit-order fill modeling with
-    minimum holding periods and timestamp-based execution latency.
+    Event-driven Limit Order Book execution simulator supporting:
+      - "taker": immediate spread crossing at ask_p_1 / bid_p_1
+      - "passive_limit": naive touch fill when opposing quote or mid crosses limit price
+      - "queue_aware_limit": FIFO queue-position fill requiring depleted_volume >= initial_queue_ahead
     """
 
     def __init__(self, config: ExecutionConfig = ExecutionConfig()):
-        if config.execution_mode not in ("taker", "passive_limit"):
+        if config.execution_mode not in ("taker", "passive_limit", "queue_aware_limit"):
             raise ValueError(
-                f"Invalid execution_mode '{config.execution_mode}'. Must be 'taker' or 'passive_limit'."
+                f"Invalid execution_mode '{config.execution_mode}'. "
+                "Must be 'taker', 'passive_limit', or 'queue_aware_limit'."
             )
         self.cfg = config
 
@@ -65,6 +67,8 @@ class LOBExecutionSimulator:
         bid_p_1: np.ndarray,
         ask_p_1: np.ndarray,
         probs: np.ndarray,
+        bid_v_1: Optional[np.ndarray] = None,
+        ask_v_1: Optional[np.ndarray] = None,
     ) -> Dict[str, Any]:
         """
         Simulates order execution over aligned test ticks.
@@ -72,6 +76,10 @@ class LOBExecutionSimulator:
         """
         n = len(timestamps)
         assert len(bid_p_1) == n and len(ask_p_1) == n and len(probs) == n
+        if bid_v_1 is None:
+            bid_v_1 = np.ones(n, dtype=np.float64)
+        if ask_v_1 is None:
+            ask_v_1 = np.ones(n, dtype=np.float64)
 
         cash = 0.0
         inventory = 0
@@ -81,12 +89,12 @@ class LOBExecutionSimulator:
         num_trades = 0
         closed_trades = 0
         winning_trades = 0
+        orders_posted = 0
+        orders_filled = 0
 
         equity_curve = np.zeros(n, dtype=np.float64)
-        # Taker mode: (exec_idx, side)
         pending_taker: Optional[Tuple[int, int]] = None
-        # Passive limit mode: (post_idx, expire_idx, side, limit_price)
-        pending_limit: Optional[Tuple[int, int, int, float]] = None
+        pending_limit: Optional[Dict[str, Any]] = None
 
         latency_sec = self.cfg.latency_ms / 1000.0
         lot = self.cfg.lot_size
@@ -143,19 +151,47 @@ class LOBExecutionSimulator:
                 side = pending_taker[1]
                 fill_p = float(ask_p_1[i] if side > 0 else bid_p_1[i])
                 execute_fill(i, side, fill_p, taker_fee_rate)
+                orders_filled += 1
                 pending_taker = None
 
-            # 1b. Evaluate pending passive limit order
+            # 1b. Evaluate pending passive / queue-aware limit order
             if pending_limit is not None:
-                post_idx, expire_idx, side, limit_price = pending_limit
+                post_idx = pending_limit["post_idx"]
+                expire_idx = pending_limit["expire_idx"]
+                side = pending_limit["side"]
+                limit_price = pending_limit["limit_price"]
+
                 if i > post_idx:
-                    filled = (
-                        (float(ask_p_1[i]) <= limit_price or mid_i <= limit_price)
-                        if side > 0
-                        else (float(bid_p_1[i]) >= limit_price or mid_i >= limit_price)
-                    )
+                    filled = False
+                    if self.cfg.execution_mode == "passive_limit":
+                        filled = (
+                            (float(ask_p_1[i]) <= limit_price or mid_i <= limit_price)
+                            if side > 0
+                            else (float(bid_p_1[i]) >= limit_price or mid_i >= limit_price)
+                        )
+                    else:  # queue_aware_limit
+                        if side > 0:
+                            if float(ask_p_1[i]) <= limit_price or float(bid_p_1[i]) < limit_price:
+                                pending_limit["depleted"] = pending_limit["queue_ahead"]
+                            elif float(bid_p_1[i]) == limit_price:
+                                cur_v = float(bid_v_1[i])
+                                if cur_v < pending_limit["prev_vol"]:
+                                    pending_limit["depleted"] += pending_limit["prev_vol"] - cur_v
+                                pending_limit["prev_vol"] = cur_v
+                        else:
+                            if float(bid_p_1[i]) >= limit_price or float(ask_p_1[i]) > limit_price:
+                                pending_limit["depleted"] = pending_limit["queue_ahead"]
+                            elif float(ask_p_1[i]) == limit_price:
+                                cur_v = float(ask_v_1[i])
+                                if cur_v < pending_limit["prev_vol"]:
+                                    pending_limit["depleted"] += pending_limit["prev_vol"] - cur_v
+                                pending_limit["prev_vol"] = cur_v
+
+                        filled = pending_limit["depleted"] >= pending_limit["queue_ahead"]
+
                     if filled:
                         execute_fill(i, side, limit_price, maker_fee_rate)
+                        orders_filled += 1
                         pending_limit = None
                     elif i >= expire_idx:
                         pending_limit = None
@@ -190,7 +226,7 @@ class LOBExecutionSimulator:
                         and inventory + lot <= self.cfg.max_inventory
                     ):
                         side = 1
-                else:  # inventory < 0
+                else:
                     if can_close and (p_up > self.cfg.entry_threshold or p_down < self.cfg.exit_threshold):
                         side = 1
                     elif (
@@ -204,16 +240,30 @@ class LOBExecutionSimulator:
                     exec_idx = int(np.searchsorted(timestamps, target_time, side="left"))
 
                     if self.cfg.execution_mode == "taker":
+                        orders_posted += 1
                         if exec_idx == i:
                             fill_p = float(ask_p_1[i] if side > 0 else bid_p_1[i])
                             execute_fill(i, side, fill_p, taker_fee_rate)
+                            orders_filled += 1
                         elif exec_idx < n:
                             pending_taker = (exec_idx, side)
-                    else:  # passive_limit
+                        else:
+                            orders_posted -= 1
+                    else:  # passive_limit or queue_aware_limit
                         if exec_idx < n - 1:
                             limit_price = float(bid_p_1[exec_idx] if side > 0 else ask_p_1[exec_idx])
+                            init_q = float(bid_v_1[exec_idx] if side > 0 else ask_v_1[exec_idx])
                             expire_idx = min(n - 1, exec_idx + self.cfg.limit_ttl_ticks)
-                            pending_limit = (exec_idx, expire_idx, side, limit_price)
+                            pending_limit = {
+                                "post_idx": exec_idx,
+                                "expire_idx": expire_idx,
+                                "side": side,
+                                "limit_price": limit_price,
+                                "queue_ahead": init_q,
+                                "depleted": 0.0,
+                                "prev_vol": init_q,
+                            }
+                            orders_posted += 1
 
             # 3. Force-flatten any remaining open inventory at the final tick
             if i == n - 1 and inventory != 0:
@@ -243,6 +293,7 @@ class LOBExecutionSimulator:
         net_pnl = float(cash)
         gross_pnl = float(net_pnl + total_fees)
         win_rate = float(winning_trades / closed_trades) if closed_trades > 0 else 0.0
+        fill_rate = float(orders_filled / orders_posted) if orders_posted > 0 else 0.0
 
         peaks = np.maximum.accumulate(np.insert(equity_curve, 0, 0.0))[1:]
         max_drawdown = float(np.max(peaks - equity_curve)) if n > 0 else 0.0
@@ -253,6 +304,9 @@ class LOBExecutionSimulator:
             "gross_pnl": gross_pnl,
             "total_fees": float(total_fees),
             "num_trades": int(num_trades),
+            "orders_posted": int(orders_posted),
+            "orders_filled": int(orders_filled),
+            "fill_rate": fill_rate,
             "win_rate": win_rate,
             "max_drawdown": max_drawdown,
             "sharpe_ratio": sharpe_ratio,

@@ -167,3 +167,47 @@ def test_passive_limit_fill_and_zero_spread_cost():
     assert res["num_trades"] == 2
     assert res["total_fees"] == 0.0
     assert res["net_pnl"] > 0.0
+
+
+def test_queue_aware_limit_respects_queue_ahead():
+    """
+    A passive buy limit sitting behind 500 shares at bid_p_1=100.00 must NOT fill
+    when only 100 shares deplete at that price level, and MUST fill once >= 500
+    shares deplete.
+    """
+    n = 6
+    timestamps = np.arange(n, dtype=np.float64)
+    bid_p_1 = np.full(n, 100.00, dtype=np.float64)
+    ask_p_1 = np.full(n, 100.10, dtype=np.float64)
+    probs = np.tile([0.05, 0.90, 0.05], (n, 1)).astype(np.float64)
+    probs[0] = [0.05, 0.05, 0.90]  # Post passive buy limit at bid[0]=100.00
+
+    # Case A: Only 100 shares trade/cancel (500 -> 400) -> does NOT fill
+    bid_v_partial = np.array([500.0, 450.0, 400.0, 400.0, 400.0, 400.0], dtype=np.float64)
+    ask_v_const = np.full(n, 500.0, dtype=np.float64)
+
+    cfg = ExecutionConfig(
+        entry_threshold=0.55,
+        exit_threshold=0.45,
+        max_inventory=100,
+        lot_size=10,
+        taker_fee_bps=0.0,
+        maker_fee_bps=0.0,
+        latency_ms=0.0,
+        min_hold_ticks=2,
+        execution_mode="queue_aware_limit",
+        limit_ttl_ticks=4,
+    )
+    res_no_fill = LOBExecutionSimulator(cfg).run(
+        timestamps, bid_p_1, ask_p_1, probs, bid_v_1=bid_v_partial, ask_v_1=ask_v_const
+    )
+    assert res_no_fill["orders_filled"] == 0
+    assert res_no_fill["num_trades"] == 0
+
+    # Case B: 300 shares deplete on tick 1 (500->200), then 200 more on tick 2 (200->0) -> FILLS!
+    bid_v_full = np.array([500.0, 200.0, 0.0, 300.0, 300.0, 300.0], dtype=np.float64)
+    res_fill = LOBExecutionSimulator(cfg).run(
+        timestamps, bid_p_1, ask_p_1, probs, bid_v_1=bid_v_full, ask_v_1=ask_v_const
+    )
+    assert res_fill["orders_filled"] >= 1
+    assert res_fill["num_trades"] >= 1

@@ -9,3 +9,5 @@ checkpoints/*.pt
 artifacts/
 *.onnx
 *.engine
+*.pyd
+build/

@@ -1,6 +1,7 @@
 import numpy as np
 import polars as pl
 from src.data.features import LOBFeatureExtractor, LOBFeatureConfig
+from src.data.fast_lob import HAS_CPP_EXT, PythonFallbackFastLOBExtractor, get_fast_lob_extractor
 from src.data.dataset import LOBWindowDataset
 
 
@@ -51,3 +52,24 @@ def test_zero_lookahead_leakage():
 
     # All features strictly before index 1000 must remain bit-for-bit identical
     np.testing.assert_allclose(X1[:1000], X2[:1000], rtol=0, atol=1e-7)
+
+
+def test_fast_lob_cpp_parity_with_python():
+    df = make_synthetic_lob(700, seed=123)
+    ref = LOBFeatureExtractor(LOBFeatureConfig(rolling_window=500)).compute_features(df)
+
+    ts = df["timestamp"].to_numpy()
+    ask_p = np.column_stack([df[f"ask_p_{i}"].to_numpy() for i in range(1, 11)])
+    ask_v = np.column_stack([df[f"ask_v_{i}"].to_numpy() for i in range(1, 11)])
+    bid_p = np.column_stack([df[f"bid_p_{i}"].to_numpy() for i in range(1, 11)])
+    bid_v = np.column_stack([df[f"bid_v_{i}"].to_numpy() for i in range(1, 11)])
+
+    # Verify both Python fallback and compiled C++17 extension match LOBFeatureExtractor
+    py_ext = PythonFallbackFastLOBExtractor()
+    py_out = np.vstack([py_ext.process_tick(ts[i], ask_p[i], ask_v[i], bid_p[i], bid_v[i]) for i in range(len(ts))])
+    np.testing.assert_allclose(py_out, ref, rtol=1e-4, atol=1e-4)
+
+    assert HAS_CPP_EXT, "Expected compiled fast_lob_cpp C++17 extension to be importable"
+    cpp_ext = get_fast_lob_extractor()
+    cpp_out = np.vstack([cpp_ext.process_tick(ts[i], ask_p[i], ask_v[i], bid_p[i], bid_v[i]) for i in range(len(ts))])
+    np.testing.assert_allclose(cpp_out, ref, rtol=1e-4, atol=1e-4)

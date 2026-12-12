@@ -7,7 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from src.backtest.signals import generate_test_signals
+from src.backtest.signals import generate_test_l1_volumes, generate_test_signals
 from src.backtest.simulator import ExecutionConfig, LOBExecutionSimulator
 
 LATENCIES_MS = [0.0, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0]
@@ -57,23 +57,25 @@ def calibrate_thresholds_on_val(
 def run_latency_sweep_for_ticker(
     ticker: str,
     horizon_idx: int = 2,
+    execution_mode: str = "queue_aware_limit",
 ) -> Tuple[Dict[str, Any], Dict[float, np.ndarray], np.ndarray]:
     entry_th, exit_th = calibrate_thresholds_on_val(ticker, horizon_idx=horizon_idx, min_trades=40)
     print(
-        f"\n=== {ticker} Latency Sweep (horizon_idx={horizon_idx}, "
+        f"\n=== {ticker} Latency Sweep (mode={execution_mode}, horizon_idx={horizon_idx}, "
         f"calibrated entry={entry_th:.2f}, exit={exit_th:.2f}) ==="
     )
 
     ts, bid_p_1, ask_p_1, probs = generate_test_signals(
         ticker=ticker, horizon_idx=horizon_idx, split="test"
     )
+    bid_v_1, ask_v_1 = generate_test_l1_volumes(ticker=ticker, split="test")
 
     sweep_rows: List[Dict[str, Any]] = []
     equity_curves: Dict[float, np.ndarray] = {}
 
     header = (
-        f"{'Latency (ms)':>12} | {'Net PnL ($)':>12} | {'Gross PnL ($)':>13} | "
-        f"{'Fees ($)':>9} | {'Trades':>7} | {'Win Rate':>9} | {'Max DD ($)':>10} | {'Sharpe':>8}"
+        f"{'Latency (ms)':>12} | {'Net PnL ($)':>12} | {'Trades':>7} | "
+        f"{'Fill Rate':>9} | {'Win Rate':>9} | {'Max DD ($)':>10} | {'Sharpe':>8}"
     )
     print(header)
     print("-" * len(header))
@@ -84,9 +86,9 @@ def run_latency_sweep_for_ticker(
             exit_threshold=exit_th,
             latency_ms=lat,
             min_hold_ticks=80,
-            execution_mode="passive_limit",
+            execution_mode=execution_mode,
         )
-        res = LOBExecutionSimulator(cfg).run(ts, bid_p_1, ask_p_1, probs)
+        res = LOBExecutionSimulator(cfg).run(ts, bid_p_1, ask_p_1, probs, bid_v_1=bid_v_1, ask_v_1=ask_v_1)
         equity_curves[lat] = res["equity_curve"]
 
         row = {
@@ -95,6 +97,7 @@ def run_latency_sweep_for_ticker(
             "gross_pnl": res["gross_pnl"],
             "total_fees": res["total_fees"],
             "num_trades": res["num_trades"],
+            "fill_rate": res["fill_rate"],
             "win_rate": res["win_rate"],
             "max_drawdown": res["max_drawdown"],
             "sharpe_ratio": res["sharpe_ratio"],
@@ -102,13 +105,14 @@ def run_latency_sweep_for_ticker(
         sweep_rows.append(row)
 
         print(
-            f"{lat:12.2f} | {res['net_pnl']:12.2f} | {res['gross_pnl']:13.2f} | "
-            f"{res['total_fees']:9.2f} | {res['num_trades']:7d} | "
-            f"{res['win_rate'] * 100:8.2f}% | {res['max_drawdown']:10.2f} | {res['sharpe_ratio']:8.2f}"
+            f"{lat:12.2f} | {res['net_pnl']:12.2f} | {res['num_trades']:7d} | "
+            f"{res['fill_rate'] * 100:8.1f}% | {res['win_rate'] * 100:8.2f}% | "
+            f"{res['max_drawdown']:10.2f} | {res['sharpe_ratio']:8.2f}"
         )
 
     payload = {
         "ticker": ticker,
+        "execution_mode": execution_mode,
         "horizon_idx": horizon_idx,
         "entry_threshold": entry_th,
         "exit_threshold": exit_th,
@@ -173,24 +177,32 @@ def plot_alpha_decay(
 
 
 def main() -> None:
-    msft_payload, msft_curves, msft_ts = run_latency_sweep_for_ticker("MSFT", horizon_idx=2)
-    aapl_payload, _, _ = run_latency_sweep_for_ticker("AAPL", horizon_idx=2)
+    msft_q, msft_curves, msft_ts = run_latency_sweep_for_ticker("MSFT", horizon_idx=2, execution_mode="queue_aware_limit")
+    aapl_q, aapl_curves, _ = run_latency_sweep_for_ticker("AAPL", horizon_idx=2, execution_mode="queue_aware_limit")
+
+    mode_comparison: Dict[str, Any] = {}
+    for ticker in ("MSFT", "AAPL"):
+        mode_comparison[ticker] = {}
+        for mode in ("taker", "passive_limit", "queue_aware_limit"):
+            payload, _, _ = run_latency_sweep_for_ticker(ticker, horizon_idx=2, execution_mode=mode)
+            mode_comparison[ticker][mode] = payload["sweep"]
 
     results = {
-        "MSFT": msft_payload,
-        "AAPL": aapl_payload,
+        "MSFT": msft_q,
+        "AAPL": aapl_q,
+        "mode_comparison": mode_comparison,
     }
     json_path = Path("results/backtest_latency_sweep.json")
     json_path.parent.mkdir(parents=True, exist_ok=True)
     with json_path.open("w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
-    print(f"\nSaved latency sweep metrics to {json_path}")
+    print(f"\nSaved latency sweep & mode comparison to {json_path}")
 
     plot_alpha_decay(
-        msft_payload=msft_payload,
+        msft_payload=msft_q,
         msft_curves=msft_curves,
         msft_ts=msft_ts,
-        aapl_payload=aapl_payload,
+        aapl_payload=aapl_q,
         out_path=Path("results/alpha_decay_curve.png"),
     )
 

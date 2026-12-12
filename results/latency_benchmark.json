@@ -41,5 +41,11 @@
       "throughput_ticks_per_sec": 4027.341591621638,
       "speedup_vs_eager": 6.873045284813514
     }
-  ]
+  ],
+  "feature_extraction_benchmark": {
+    "n_ticks": 10000,
+    "python_numpy_us_per_tick": 30.489319999469444,
+    "cpp17_pybind11_us_per_tick": 1.9814300001598895,
+    "speedup_vs_python": 15.387533244681437
+  }
 }

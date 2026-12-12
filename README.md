@@ -67,17 +67,28 @@ LOBSTER Raw CSVs (10-Level Order Book + Messages)
 | **BTCUSDT** | `k=50` | `0.2236` | `0.3490` | `+0.1254` | `0.3834` | `0.4056` | `+0.0222` |
 | **BTCUSDT** | `k=100` | `0.3112` | `0.3682` | `+0.0570` | `0.4188` | `0.4088` | `-0.0100` |
 
-### 2. Execution Latency Sensitivity (Alpha Decay, `k=100`, `passive_limit`, `min_hold_ticks=80`)
+### 2. Execution Latency Sensitivity & Fill-Model Comparison (`k=100`, `min_hold_ticks=80`)
 
-| Latency (ms) | AAPL Net PnL ($) | AAPL Win Rate | AAPL Sharpe | MSFT Net PnL ($) | MSFT Trades | MSFT Sharpe |
+| Ticker | Mode (`0.00 ms`) | Net PnL ($) | Trades | Fill Rate | Win Rate | Sharpe |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| **MSFT** | Taker | `-194.27` | `3,230` | `100.0%` | `0.00%` | `-610.62` |
+| **MSFT** | Naive Passive Touch | `-0.10` | `4` | `1.8%` | `0.00%` | `-28.64` |
+| **MSFT** | **Queue-Aware Passive Limit** | **`+6.10`** | **`115`** | **`22.6%`** | **`78.95%`** | **`+247.48`** |
+| **AAPL** | Taker | `-512.20` | `1,215` | `100.0%` | `13.27%` | `-399.34` |
+| **AAPL** | Naive Passive Touch | `+1.00` | `34` | `27.6%` | `58.82%` | `+12.91` |
+| **AAPL** | **Queue-Aware Passive Limit** | **`+21.60`** | **`156`** | **`66.4%`** | **`65.38%`** | **`+65.48`** |
+
+**Queue-Aware Alpha Decay across Latency (`queue_aware_limit`)**:
+
+| Latency (ms) | MSFT Net PnL ($) | MSFT Fill Rate | MSFT Sharpe | AAPL Net PnL ($) | AAPL Fill Rate | AAPL Sharpe |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `0.00` | `+1.00` | `58.82%` | `+12.91` | `-0.10` | `4` | `-28.64` |
-| `0.25` | `-0.50` | `50.00%` | `-5.24` | `0.00` | `2` | `0.00` |
-| `0.50` | `-1.50` | `47.06%` | `-18.41` | `0.00` | `2` | `0.00` |
-| `1.00` | `-3.90` | `44.44%` | `-44.49` | `0.00` | `2` | `0.00` |
-| `2.00` | `-3.80` | `44.44%` | `-43.30` | `-0.40` | `6` | `-84.11` |
-| `5.00` | `-7.40` | `36.84%` | `-68.95` | `-0.10` | `6` | `-17.38` |
-| `10.00` | `-1.00` | `47.06%` | `-10.57` | `-0.70` | `10` | `-81.89` |
+| `0.00` | `+6.10` | `22.6%` | `+247.48` | `+21.60` | `66.4%` | `+65.48` |
+| `0.25` | `+2.40` | `16.5%` | `+174.50` | `+27.30` | `67.5%` | `+72.08` |
+| `0.50` | `+1.80` | `14.9%` | `+121.06` | `+28.00` | `67.5%` | `+71.76` |
+| `1.00` | `+2.10` | `15.8%` | `+134.58` | `+17.90` | `66.4%` | `+57.27` |
+| `2.00` | `+1.60` | `14.8%` | `+96.12` | `+17.50` | `65.7%` | `+60.79` |
+| `5.00` | `+1.50` | `13.3%` | `+103.31` | `+12.50` | `64.5%` | `+52.52` |
+| `10.00` | `-0.00` | `11.2%` | `-0.11` | `+11.60` | `61.9%` | `+49.52` |
 
 ![Alpha Decay Curve](results/alpha_decay_curve.png)
 
@@ -91,6 +102,13 @@ LOBSTER Raw CSVs (10-Level Order Book + Messages)
 | **CUDA Graph (FP16)** | **248.3** | **228.4** | **387.2** | **545.4** | **4,027** | **6.87x** |
 
 ![Inference Latency Benchmark](results/inference_latency_benchmark.png)
+
+### 4. Incremental Feature Extraction Latency (`10,000` ticks, O(1) Circular Ring Buffer, `window=500`)
+
+| Implementation | Latency (µs/tick) | Throughput (ticks/s) | Speedup |
+| :--- | ---: | ---: | ---: |
+| Python / NumPy O(1) | `30.49` | `32,798` | `1.00x` |
+| **C++17 pybind11 (`fast_lob_cpp`)** | **`1.98`** | **`504,686`** | **`15.39x`** |
 
 ---
 

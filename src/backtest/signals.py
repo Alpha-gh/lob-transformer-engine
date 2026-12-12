@@ -78,3 +78,35 @@ def generate_test_signals(
     bid_p_1 = aligned_quotes[:, 1].astype(np.float64)
     ask_p_1 = aligned_quotes[:, 2].astype(np.float64)
     return timestamps, bid_p_1, ask_p_1, probs
+
+
+def generate_test_l1_volumes(
+    ticker: str,
+    seq_len: int = 100,
+    split: str = "test",
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Loads L1 bid/ask volumes (bid_v_1, ask_v_1) aligned with generate_test_signals()
+    from the raw LOBSTER CSVs for queue-aware fill modeling.
+    """
+    from pathlib import Path
+    import polars as pl
+    from src.data.lobster_loader import load_lobster_pair
+
+    raw_dir = Path("data/raw")
+    msg_files = sorted(raw_dir.glob(f"{ticker}_*_message_10.csv"))
+    ob_files = sorted(raw_dir.glob(f"{ticker}_*_orderbook_10.csv"))
+    if not msg_files or not ob_files:
+        raise FileNotFoundError(f"Missing raw LOBSTER CSVs for {ticker} in {raw_dir}")
+
+    df = load_lobster_pair(str(msg_files[0]), str(ob_files[0]))
+    X = np.load(f"data/processed/{ticker}_X.npy", mmap_mode="r")
+    y = np.load(f"data/processed/{ticker}_y.npy", mmap_mode="r")
+    train_slice, val_slice, test_slice = purged_chronological_split(X, y)
+    slice_map = {"train": train_slice, "val": val_slice, "test": test_slice}
+    target_slice = slice_map[split]
+
+    ds = LOBWindowDataset(X, y, seq_len=seq_len, index_range=target_slice)
+    bid_v_1 = df["bid_v_1"].to_numpy()[ds.start_idx : ds.end_idx].astype(np.float64)
+    ask_v_1 = df["ask_v_1"].to_numpy()[ds.start_idx : ds.end_idx].astype(np.float64)
+    return bid_v_1, ask_v_1

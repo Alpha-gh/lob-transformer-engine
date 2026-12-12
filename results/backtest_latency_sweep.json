@@ -1,158 +1,654 @@
 {
   "MSFT": {
     "ticker": "MSFT",
+    "execution_mode": "queue_aware_limit",
     "horizon_idx": 2,
     "entry_threshold": 0.55,
     "exit_threshold": 0.25,
     "sweep": [
       {
         "latency_ms": 0.0,
-        "net_pnl": -0.0999999999999659,
-        "gross_pnl": -0.0999999999999659,
-        "total_fees": 0.0,
-        "num_trades": 4,
-        "win_rate": 0.0,
-        "max_drawdown": 0.25,
-        "sharpe_ratio": -28.642054374600942
+        "net_pnl": 6.096986000000243,
+        "gross_pnl": 6.100000000000243,
+        "total_fees": 0.003014,
+        "num_trades": 115,
+        "fill_rate": 0.2261904761904762,
+        "win_rate": 0.7894736842105263,
+        "max_drawdown": 0.6499999999998636,
+        "sharpe_ratio": 247.47711834271863
       },
       {
         "latency_ms": 0.25,
-        "net_pnl": 0.0,
-        "gross_pnl": 0.0,
-        "total_fees": 0.0,
-        "num_trades": 2,
-        "win_rate": 0.0,
-        "max_drawdown": 0.0999999999999659,
-        "sharpe_ratio": 0.0
+        "net_pnl": 2.3984929999999736,
+        "gross_pnl": 2.3999999999999737,
+        "total_fees": 0.001507,
+        "num_trades": 52,
+        "fill_rate": 0.1650485436893204,
+        "win_rate": 0.6923076923076923,
+        "max_drawdown": 0.6000000000000227,
+        "sharpe_ratio": 174.50413758144228
       },
       {
         "latency_ms": 0.5,
-        "net_pnl": 0.0,
-        "gross_pnl": 0.0,
-        "total_fees": 0.0,
-        "num_trades": 2,
-        "win_rate": 0.0,
-        "max_drawdown": 0.0999999999999659,
-        "sharpe_ratio": 0.0
+        "net_pnl": 1.7984929999999508,
+        "gross_pnl": 1.7999999999999508,
+        "total_fees": 0.001507,
+        "num_trades": 46,
+        "fill_rate": 0.1485148514851485,
+        "win_rate": 0.6956521739130435,
+        "max_drawdown": 0.6000000000000227,
+        "sharpe_ratio": 121.06444571121227
       },
       {
         "latency_ms": 1.0,
-        "net_pnl": 0.0,
-        "gross_pnl": 0.0,
-        "total_fees": 0.0,
-        "num_trades": 2,
-        "win_rate": 0.0,
-        "max_drawdown": 0.0999999999999659,
-        "sharpe_ratio": 0.0
+        "net_pnl": 2.098492999999962,
+        "gross_pnl": 2.0999999999999623,
+        "total_fees": 0.001507,
+        "num_trades": 46,
+        "fill_rate": 0.15845070422535212,
+        "win_rate": 0.782608695652174,
+        "max_drawdown": 0.6000000000000227,
+        "sharpe_ratio": 134.5813828740379
       },
       {
         "latency_ms": 2.0,
-        "net_pnl": -0.4000000000000341,
-        "gross_pnl": -0.4000000000000341,
-        "total_fees": 0.0,
-        "num_trades": 6,
-        "win_rate": 0.0,
-        "max_drawdown": 0.4500000000000455,
-        "sharpe_ratio": -84.11465740613609
+        "net_pnl": 1.598493000000019,
+        "gross_pnl": 1.600000000000019,
+        "total_fees": 0.001507,
+        "num_trades": 48,
+        "fill_rate": 0.14826498422712933,
+        "win_rate": 0.625,
+        "max_drawdown": 0.9000000000000341,
+        "sharpe_ratio": 96.1243384814604
       },
       {
         "latency_ms": 5.0,
-        "net_pnl": -0.10000000000002274,
-        "gross_pnl": -0.10000000000002274,
-        "total_fees": 0.0,
-        "num_trades": 6,
-        "win_rate": 0.3333333333333333,
-        "max_drawdown": 0.4500000000000455,
-        "sharpe_ratio": -17.384303901517885
+        "net_pnl": 1.4984929999999963,
+        "gross_pnl": 1.4999999999999962,
+        "total_fees": 0.001507,
+        "num_trades": 40,
+        "fill_rate": 0.1326530612244898,
+        "win_rate": 0.6,
+        "max_drawdown": 0.6000000000000227,
+        "sharpe_ratio": 103.3053348228826
       },
       {
         "latency_ms": 10.0,
-        "net_pnl": -0.6999999999999886,
-        "gross_pnl": -0.6999999999999886,
-        "total_fees": 0.0,
-        "num_trades": 10,
-        "win_rate": 0.0,
-        "max_drawdown": 0.849999999999909,
-        "sharpe_ratio": -81.89232295456543
+        "net_pnl": -0.0015069999998331696,
+        "gross_pnl": 1.668305250890345e-13,
+        "total_fees": 0.001507,
+        "num_trades": 34,
+        "fill_rate": 0.11224489795918367,
+        "win_rate": 0.47058823529411764,
+        "max_drawdown": 0.9000000000000341,
+        "sharpe_ratio": -0.10837145342803163
       }
     ]
   },
   "AAPL": {
     "ticker": "AAPL",
+    "execution_mode": "queue_aware_limit",
     "horizon_idx": 2,
     "entry_threshold": 0.5,
     "exit_threshold": 0.3,
     "sweep": [
       {
         "latency_ms": 0.0,
-        "net_pnl": 1.0,
-        "gross_pnl": 1.0,
+        "net_pnl": 21.599999999995816,
+        "gross_pnl": 21.599999999995816,
         "total_fees": 0.0,
-        "num_trades": 34,
-        "win_rate": 0.5882352941176471,
-        "max_drawdown": 5.700000000000728,
-        "sharpe_ratio": 12.910701691596953
+        "num_trades": 156,
+        "fill_rate": 0.6638297872340425,
+        "win_rate": 0.6538461538461539,
+        "max_drawdown": 17.200000000004366,
+        "sharpe_ratio": 65.48372822563799
       },
       {
         "latency_ms": 0.25,
-        "net_pnl": -0.499999999996362,
-        "gross_pnl": -0.499999999996362,
+        "net_pnl": 27.30000000000564,
+        "gross_pnl": 27.30000000000564,
         "total_fees": 0.0,
-        "num_trades": 36,
-        "win_rate": 0.5,
-        "max_drawdown": 6.400000000000546,
-        "sharpe_ratio": -5.235819698528544
+        "num_trades": 154,
+        "fill_rate": 0.6754385964912281,
+        "win_rate": 0.6623376623376623,
+        "max_drawdown": 12.350000000004002,
+        "sharpe_ratio": 72.08384094499266
       },
       {
         "latency_ms": 0.5,
-        "net_pnl": -1.5,
-        "gross_pnl": -1.5,
+        "net_pnl": 28.00000000001728,
+        "gross_pnl": 28.00000000001728,
         "total_fees": 0.0,
-        "num_trades": 34,
-        "win_rate": 0.47058823529411764,
-        "max_drawdown": 6.300000000000182,
-        "sharpe_ratio": -18.41321661912364
+        "num_trades": 154,
+        "fill_rate": 0.6754385964912281,
+        "win_rate": 0.6623376623376623,
+        "max_drawdown": 11.999999999998181,
+        "sharpe_ratio": 71.76194090837569
       },
       {
         "latency_ms": 1.0,
-        "net_pnl": -3.899999999997817,
-        "gross_pnl": -3.899999999997817,
+        "net_pnl": 17.90000000000782,
+        "gross_pnl": 17.90000000000782,
         "total_fees": 0.0,
-        "num_trades": 36,
-        "win_rate": 0.4444444444444444,
-        "max_drawdown": 6.849999999997635,
-        "sharpe_ratio": -44.492852389936395
+        "num_trades": 146,
+        "fill_rate": 0.6636363636363637,
+        "win_rate": 0.6438356164383562,
+        "max_drawdown": 12.100000000000364,
+        "sharpe_ratio": 57.26979002747267
       },
       {
         "latency_ms": 2.0,
-        "net_pnl": -3.7999999999992724,
-        "gross_pnl": -3.7999999999992724,
+        "net_pnl": 17.50000000000273,
+        "gross_pnl": 17.50000000000273,
         "total_fees": 0.0,
-        "num_trades": 36,
-        "win_rate": 0.4444444444444444,
-        "max_drawdown": 6.749999999998181,
-        "sharpe_ratio": -43.30287806165804
+        "num_trades": 142,
+        "fill_rate": 0.6574074074074074,
+        "win_rate": 0.6338028169014085,
+        "max_drawdown": 10.149999999996908,
+        "sharpe_ratio": 60.78509568014211
       },
       {
         "latency_ms": 5.0,
-        "net_pnl": -7.399999999997817,
-        "gross_pnl": -7.399999999997817,
+        "net_pnl": 12.500000000002728,
+        "gross_pnl": 12.500000000002728,
         "total_fees": 0.0,
-        "num_trades": 38,
-        "win_rate": 0.3684210526315789,
-        "max_drawdown": 10.249999999998181,
-        "sharpe_ratio": -68.95452793535601
+        "num_trades": 140,
+        "fill_rate": 0.6451612903225806,
+        "win_rate": 0.6428571428571429,
+        "max_drawdown": 11.949999999999818,
+        "sharpe_ratio": 52.51709664896912
       },
       {
         "latency_ms": 10.0,
-        "net_pnl": -0.999999999996362,
-        "gross_pnl": -0.999999999996362,
+        "net_pnl": 11.600000000004911,
+        "gross_pnl": 11.600000000004911,
         "total_fees": 0.0,
-        "num_trades": 34,
-        "win_rate": 0.47058823529411764,
-        "max_drawdown": 5.599999999998545,
-        "sharpe_ratio": -10.574608141640805
+        "num_trades": 130,
+        "fill_rate": 0.6190476190476191,
+        "win_rate": 0.6,
+        "max_drawdown": 14.049999999999272,
+        "sharpe_ratio": 49.515989851421836
       }
     ]
+  },
+  "mode_comparison": {
+    "MSFT": {
+      "taker": [
+        {
+          "latency_ms": 0.0,
+          "net_pnl": -194.26925100001,
+          "gross_pnl": -189.40000000000995,
+          "total_fees": 4.869251000000058,
+          "num_trades": 3230,
+          "fill_rate": 1.0,
+          "win_rate": 0.0,
+          "max_drawdown": 194.26925100001,
+          "sharpe_ratio": -610.6159163820239
+        },
+        {
+          "latency_ms": 0.25,
+          "net_pnl": -61.937193000004186,
+          "gross_pnl": -59.800000000004175,
+          "total_fees": 2.1371930000000137,
+          "num_trades": 1418,
+          "fill_rate": 1.0,
+          "win_rate": 0.0,
+          "max_drawdown": 61.937193000004186,
+          "sharpe_ratio": -540.5648458972038
+        },
+        {
+          "latency_ms": 0.5,
+          "net_pnl": -49.30556050000166,
+          "gross_pnl": -47.50000000000166,
+          "total_fees": 1.805560499999998,
+          "num_trades": 1198,
+          "fill_rate": 1.0,
+          "win_rate": 0.0,
+          "max_drawdown": 49.30556050000166,
+          "sharpe_ratio": -545.1864703766806
+        },
+        {
+          "latency_ms": 1.0,
+          "net_pnl": -42.40055600000221,
+          "gross_pnl": -40.800000000002214,
+          "total_fees": 1.6005560000000008,
+          "num_trades": 1062,
+          "fill_rate": 1.0,
+          "win_rate": 0.0,
+          "max_drawdown": 42.40055600000221,
+          "sharpe_ratio": -548.2030005886928
+        },
+        {
+          "latency_ms": 2.0,
+          "net_pnl": -37.52576350000288,
+          "gross_pnl": -36.10000000000288,
+          "total_fees": 1.4257635000000004,
+          "num_trades": 946,
+          "fill_rate": 1.0,
+          "win_rate": 0.0,
+          "max_drawdown": 37.52576350000288,
+          "sharpe_ratio": -533.5537009427142
+        },
+        {
+          "latency_ms": 5.0,
+          "net_pnl": -32.772014500001546,
+          "gross_pnl": -31.50000000000155,
+          "total_fees": 1.2720144999999992,
+          "num_trades": 844,
+          "fill_rate": 1.0,
+          "win_rate": 0.02132701421800948,
+          "max_drawdown": 32.772014500001546,
+          "sharpe_ratio": -519.0499179303582
+        },
+        {
+          "latency_ms": 10.0,
+          "net_pnl": -29.984606000002373,
+          "gross_pnl": -28.800000000002377,
+          "total_fees": 1.1846059999999958,
+          "num_trades": 786,
+          "fill_rate": 1.0,
+          "win_rate": 0.030534351145038167,
+          "max_drawdown": 29.984606000002373,
+          "sharpe_ratio": -502.07743988462005
+        }
+      ],
+      "passive_limit": [
+        {
+          "latency_ms": 0.0,
+          "net_pnl": -0.0999999999999659,
+          "gross_pnl": -0.0999999999999659,
+          "total_fees": 0.0,
+          "num_trades": 4,
+          "fill_rate": 0.01762114537444934,
+          "win_rate": 0.0,
+          "max_drawdown": 0.25,
+          "sharpe_ratio": -28.642054374600942
+        },
+        {
+          "latency_ms": 0.25,
+          "net_pnl": 0.0,
+          "gross_pnl": 0.0,
+          "total_fees": 0.0,
+          "num_trades": 2,
+          "fill_rate": 0.009852216748768473,
+          "win_rate": 0.0,
+          "max_drawdown": 0.0999999999999659,
+          "sharpe_ratio": 0.0
+        },
+        {
+          "latency_ms": 0.5,
+          "net_pnl": 0.0,
+          "gross_pnl": 0.0,
+          "total_fees": 0.0,
+          "num_trades": 2,
+          "fill_rate": 0.009950248756218905,
+          "win_rate": 0.0,
+          "max_drawdown": 0.0999999999999659,
+          "sharpe_ratio": 0.0
+        },
+        {
+          "latency_ms": 1.0,
+          "net_pnl": 0.0,
+          "gross_pnl": 0.0,
+          "total_fees": 0.0,
+          "num_trades": 2,
+          "fill_rate": 0.01015228426395939,
+          "win_rate": 0.0,
+          "max_drawdown": 0.0999999999999659,
+          "sharpe_ratio": 0.0
+        },
+        {
+          "latency_ms": 2.0,
+          "net_pnl": -0.4000000000000341,
+          "gross_pnl": -0.4000000000000341,
+          "total_fees": 0.0,
+          "num_trades": 6,
+          "fill_rate": 0.02843601895734597,
+          "win_rate": 0.0,
+          "max_drawdown": 0.4500000000000455,
+          "sharpe_ratio": -84.11465740613609
+        },
+        {
+          "latency_ms": 5.0,
+          "net_pnl": -0.10000000000002274,
+          "gross_pnl": -0.10000000000002274,
+          "total_fees": 0.0,
+          "num_trades": 6,
+          "fill_rate": 0.028708133971291867,
+          "win_rate": 0.3333333333333333,
+          "max_drawdown": 0.4500000000000455,
+          "sharpe_ratio": -17.384303901517885
+        },
+        {
+          "latency_ms": 10.0,
+          "net_pnl": -0.6999999999999886,
+          "gross_pnl": -0.6999999999999886,
+          "total_fees": 0.0,
+          "num_trades": 10,
+          "fill_rate": 0.04405286343612335,
+          "win_rate": 0.0,
+          "max_drawdown": 0.849999999999909,
+          "sharpe_ratio": -81.89232295456543
+        }
+      ],
+      "queue_aware_limit": [
+        {
+          "latency_ms": 0.0,
+          "net_pnl": 6.096986000000243,
+          "gross_pnl": 6.100000000000243,
+          "total_fees": 0.003014,
+          "num_trades": 115,
+          "fill_rate": 0.2261904761904762,
+          "win_rate": 0.7894736842105263,
+          "max_drawdown": 0.6499999999998636,
+          "sharpe_ratio": 247.47711834271863
+        },
+        {
+          "latency_ms": 0.25,
+          "net_pnl": 2.3984929999999736,
+          "gross_pnl": 2.3999999999999737,
+          "total_fees": 0.001507,
+          "num_trades": 52,
+          "fill_rate": 0.1650485436893204,
+          "win_rate": 0.6923076923076923,
+          "max_drawdown": 0.6000000000000227,
+          "sharpe_ratio": 174.50413758144228
+        },
+        {
+          "latency_ms": 0.5,
+          "net_pnl": 1.7984929999999508,
+          "gross_pnl": 1.7999999999999508,
+          "total_fees": 0.001507,
+          "num_trades": 46,
+          "fill_rate": 0.1485148514851485,
+          "win_rate": 0.6956521739130435,
+          "max_drawdown": 0.6000000000000227,
+          "sharpe_ratio": 121.06444571121227
+        },
+        {
+          "latency_ms": 1.0,
+          "net_pnl": 2.098492999999962,
+          "gross_pnl": 2.0999999999999623,
+          "total_fees": 0.001507,
+          "num_trades": 46,
+          "fill_rate": 0.15845070422535212,
+          "win_rate": 0.782608695652174,
+          "max_drawdown": 0.6000000000000227,
+          "sharpe_ratio": 134.5813828740379
+        },
+        {
+          "latency_ms": 2.0,
+          "net_pnl": 1.598493000000019,
+          "gross_pnl": 1.600000000000019,
+          "total_fees": 0.001507,
+          "num_trades": 48,
+          "fill_rate": 0.14826498422712933,
+          "win_rate": 0.625,
+          "max_drawdown": 0.9000000000000341,
+          "sharpe_ratio": 96.1243384814604
+        },
+        {
+          "latency_ms": 5.0,
+          "net_pnl": 1.4984929999999963,
+          "gross_pnl": 1.4999999999999962,
+          "total_fees": 0.001507,
+          "num_trades": 40,
+          "fill_rate": 0.1326530612244898,
+          "win_rate": 0.6,
+          "max_drawdown": 0.6000000000000227,
+          "sharpe_ratio": 103.3053348228826
+        },
+        {
+          "latency_ms": 10.0,
+          "net_pnl": -0.0015069999998331696,
+          "gross_pnl": 1.668305250890345e-13,
+          "total_fees": 0.001507,
+          "num_trades": 34,
+          "fill_rate": 0.11224489795918367,
+          "win_rate": 0.47058823529411764,
+          "max_drawdown": 0.9000000000000341,
+          "sharpe_ratio": -0.10837145342803163
+        }
+      ]
+    },
+    "AAPL": {
+      "taker": [
+        {
+          "latency_ms": 0.0,
+          "net_pnl": -512.1954190000179,
+          "gross_pnl": -476.8000000000179,
+          "total_fees": 35.395418999999976,
+          "num_trades": 1215,
+          "fill_rate": 1.0,
+          "win_rate": 0.13266998341625208,
+          "max_drawdown": 518.073396000007,
+          "sharpe_ratio": -399.34203379204865
+        },
+        {
+          "latency_ms": 0.25,
+          "net_pnl": -489.05016299994895,
+          "gross_pnl": -456.1999999999489,
+          "total_fees": 32.850163000000066,
+          "num_trades": 1127,
+          "fill_rate": 1.0,
+          "win_rate": 0.11449016100178891,
+          "max_drawdown": 494.32813699994585,
+          "sharpe_ratio": -419.29927679788585
+        },
+        {
+          "latency_ms": 0.5,
+          "net_pnl": -478.2665209999759,
+          "gross_pnl": -446.3999999999758,
+          "total_fees": 31.866521000000088,
+          "num_trades": 1093,
+          "fill_rate": 1.0,
+          "win_rate": 0.0940959409594096,
+          "max_drawdown": 485.4605139999694,
+          "sharpe_ratio": -419.07574924702305
+        },
+        {
+          "latency_ms": 1.0,
+          "net_pnl": -453.4842874999522,
+          "gross_pnl": -423.6999999999521,
+          "total_fees": 29.78428750000008,
+          "num_trades": 1021,
+          "fill_rate": 1.0,
+          "win_rate": 0.09288537549407115,
+          "max_drawdown": 460.5782799999579,
+          "sharpe_ratio": -430.69627715799163
+        },
+        {
+          "latency_ms": 2.0,
+          "net_pnl": -442.2645495000106,
+          "gross_pnl": -414.10000000001054,
+          "total_fees": 28.164549500000074,
+          "num_trades": 965,
+          "fill_rate": 1.0,
+          "win_rate": 0.07531380753138076,
+          "max_drawdown": 448.0585355000221,
+          "sharpe_ratio": -444.60300500140187
+        },
+        {
+          "latency_ms": 5.0,
+          "net_pnl": -412.96822950003843,
+          "gross_pnl": -388.1000000000384,
+          "total_fees": 24.868229500000044,
+          "num_trades": 851,
+          "fill_rate": 1.0,
+          "win_rate": 0.06413301662707839,
+          "max_drawdown": 415.46219300004304,
+          "sharpe_ratio": -454.37745507742665
+        },
+        {
+          "latency_ms": 10.0,
+          "net_pnl": -370.60824700006924,
+          "gross_pnl": -348.4000000000692,
+          "total_fees": 22.208247000000043,
+          "num_trades": 759,
+          "fill_rate": 1.0,
+          "win_rate": 0.072,
+          "max_drawdown": 371.0792410000704,
+          "sharpe_ratio": -451.770194457661
+        }
+      ],
+      "passive_limit": [
+        {
+          "latency_ms": 0.0,
+          "net_pnl": 1.0,
+          "gross_pnl": 1.0,
+          "total_fees": 0.0,
+          "num_trades": 34,
+          "fill_rate": 0.2764227642276423,
+          "win_rate": 0.5882352941176471,
+          "max_drawdown": 5.700000000000728,
+          "sharpe_ratio": 12.910701691596953
+        },
+        {
+          "latency_ms": 0.25,
+          "net_pnl": -0.499999999996362,
+          "gross_pnl": -0.499999999996362,
+          "total_fees": 0.0,
+          "num_trades": 36,
+          "fill_rate": 0.2857142857142857,
+          "win_rate": 0.5,
+          "max_drawdown": 6.400000000000546,
+          "sharpe_ratio": -5.235819698528544
+        },
+        {
+          "latency_ms": 0.5,
+          "net_pnl": -1.5,
+          "gross_pnl": -1.5,
+          "total_fees": 0.0,
+          "num_trades": 34,
+          "fill_rate": 0.288135593220339,
+          "win_rate": 0.47058823529411764,
+          "max_drawdown": 6.300000000000182,
+          "sharpe_ratio": -18.41321661912364
+        },
+        {
+          "latency_ms": 1.0,
+          "net_pnl": -3.899999999997817,
+          "gross_pnl": -3.899999999997817,
+          "total_fees": 0.0,
+          "num_trades": 36,
+          "fill_rate": 0.3,
+          "win_rate": 0.4444444444444444,
+          "max_drawdown": 6.849999999997635,
+          "sharpe_ratio": -44.492852389936395
+        },
+        {
+          "latency_ms": 2.0,
+          "net_pnl": -3.7999999999992724,
+          "gross_pnl": -3.7999999999992724,
+          "total_fees": 0.0,
+          "num_trades": 36,
+          "fill_rate": 0.3,
+          "win_rate": 0.4444444444444444,
+          "max_drawdown": 6.749999999998181,
+          "sharpe_ratio": -43.30287806165804
+        },
+        {
+          "latency_ms": 5.0,
+          "net_pnl": -7.399999999997817,
+          "gross_pnl": -7.399999999997817,
+          "total_fees": 0.0,
+          "num_trades": 38,
+          "fill_rate": 0.3089430894308943,
+          "win_rate": 0.3684210526315789,
+          "max_drawdown": 10.249999999998181,
+          "sharpe_ratio": -68.95452793535601
+        },
+        {
+          "latency_ms": 10.0,
+          "net_pnl": -0.999999999996362,
+          "gross_pnl": -0.999999999996362,
+          "total_fees": 0.0,
+          "num_trades": 34,
+          "fill_rate": 0.288135593220339,
+          "win_rate": 0.47058823529411764,
+          "max_drawdown": 5.599999999998545,
+          "sharpe_ratio": -10.574608141640805
+        }
+      ],
+      "queue_aware_limit": [
+        {
+          "latency_ms": 0.0,
+          "net_pnl": 21.599999999995816,
+          "gross_pnl": 21.599999999995816,
+          "total_fees": 0.0,
+          "num_trades": 156,
+          "fill_rate": 0.6638297872340425,
+          "win_rate": 0.6538461538461539,
+          "max_drawdown": 17.200000000004366,
+          "sharpe_ratio": 65.48372822563799
+        },
+        {
+          "latency_ms": 0.25,
+          "net_pnl": 27.30000000000564,
+          "gross_pnl": 27.30000000000564,
+          "total_fees": 0.0,
+          "num_trades": 154,
+          "fill_rate": 0.6754385964912281,
+          "win_rate": 0.6623376623376623,
+          "max_drawdown": 12.350000000004002,
+          "sharpe_ratio": 72.08384094499266
+        },
+        {
+          "latency_ms": 0.5,
+          "net_pnl": 28.00000000001728,
+          "gross_pnl": 28.00000000001728,
+          "total_fees": 0.0,
+          "num_trades": 154,
+          "fill_rate": 0.6754385964912281,
+          "win_rate": 0.6623376623376623,
+          "max_drawdown": 11.999999999998181,
+          "sharpe_ratio": 71.76194090837569
+        },
+        {
+          "latency_ms": 1.0,
+          "net_pnl": 17.90000000000782,
+          "gross_pnl": 17.90000000000782,
+          "total_fees": 0.0,
+          "num_trades": 146,
+          "fill_rate": 0.6636363636363637,
+          "win_rate": 0.6438356164383562,
+          "max_drawdown": 12.100000000000364,
+          "sharpe_ratio": 57.26979002747267
+        },
+        {
+          "latency_ms": 2.0,
+          "net_pnl": 17.50000000000273,
+          "gross_pnl": 17.50000000000273,
+          "total_fees": 0.0,
+          "num_trades": 142,
+          "fill_rate": 0.6574074074074074,
+          "win_rate": 0.6338028169014085,
+          "max_drawdown": 10.149999999996908,
+          "sharpe_ratio": 60.78509568014211
+        },
+        {
+          "latency_ms": 5.0,
+          "net_pnl": 12.500000000002728,
+          "gross_pnl": 12.500000000002728,
+          "total_fees": 0.0,
+          "num_trades": 140,
+          "fill_rate": 0.6451612903225806,
+          "win_rate": 0.6428571428571429,
+          "max_drawdown": 11.949999999999818,
+          "sharpe_ratio": 52.51709664896912
+        },
+        {
+          "latency_ms": 10.0,
+          "net_pnl": 11.600000000004911,
+          "gross_pnl": 11.600000000004911,
+          "total_fees": 0.0,
+          "num_trades": 130,
+          "fill_rate": 0.6190476190476191,
+          "win_rate": 0.6,
+          "max_drawdown": 14.049999999999272,
+          "sharpe_ratio": 49.515989851421836
+        }
+      ]
+    }
   }
 }
